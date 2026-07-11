@@ -1,0 +1,9 @@
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!backend/**
+!frontend/**
+**/node_modules
+**/dist
+**/.git
