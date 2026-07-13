@@ -6,6 +6,7 @@ import {
   toDiscordPreview,
   toFacebookPreview,
   toLinkedInPreview,
+  toMessengerPreview,
   toWhatsAppPreview,
   toXPreview,
 } from "./api";
@@ -13,6 +14,7 @@ import { CodePreview } from "./components/CodePreview";
 import { DiscordPreview } from "./components/DiscordPreview";
 import { FacebookPreview } from "./components/FacebookPreview";
 import { LinkedInPreview } from "./components/LinkedInPreview";
+import { MessengerPreview } from "./components/MessengerPreview";
 import { MetaChecks } from "./components/MetaChecks";
 import { WhatsAppPreview } from "./components/WhatsAppPreview";
 import { XPreview } from "./components/XPreview";
@@ -21,6 +23,7 @@ import "./App.css";
 
 const PLATFORMS: { id: PlatformId; label: string }[] = [
   { id: "facebook", label: "Facebook" },
+  { id: "messenger", label: "Messenger" },
   { id: "x", label: "X" },
   { id: "linkedin", label: "LinkedIn" },
   { id: "whatsapp", label: "WhatsApp" },
@@ -143,6 +146,9 @@ export default function App() {
           <div className="results__preview" role="tabpanel">
             {platform === "facebook" ? (
               <FacebookPreview data={toFacebookPreview(result)} />
+            ) : null}
+            {platform === "messenger" ? (
+              <MessengerPreview data={toMessengerPreview(result)} />
             ) : null}
             {platform === "x" ? <XPreview data={toXPreview(result)} /> : null}
             {platform === "linkedin" ? (

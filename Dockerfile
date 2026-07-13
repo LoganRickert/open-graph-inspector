@@ -20,6 +20,7 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 ENV STATIC_DIR=/app/frontend/dist
+ENV REWRITE_LOCALHOST=true
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY backend/package.json ./backend/package.json

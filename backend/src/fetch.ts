@@ -1,3 +1,5 @@
+import { restoreLocalhostForDisplay, rewriteLocalhostForFetch } from "./dockerHost.js";
+
 const MAX_REDIRECTS = 10;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 512 * 1024;
@@ -37,7 +39,7 @@ export type FetchPageResult = {
 };
 
 export async function fetchPage(inputUrl: string): Promise<FetchPageResult> {
-  let current = validateUrlScheme(inputUrl);
+  let current = rewriteLocalhostForFetch(validateUrlScheme(inputUrl));
   let redirects = 0;
 
   while (true) {
@@ -65,21 +67,11 @@ export async function fetchPage(inputUrl: string): Promise<FetchPageResult> {
         if (redirects > MAX_REDIRECTS) {
           throw new FetchError("Too many redirects", 502);
         }
-        current = new URL(location, current.href);
+        current = rewriteLocalhostForFetch(new URL(location, current.href));
         if (current.protocol !== "http:" && current.protocol !== "https:") {
           throw new FetchError("Redirected to a non-http URL", 502);
         }
         continue;
-      }
-
-      const contentType = response.headers.get("content-type") ?? "";
-      if (
-        contentType &&
-        !contentType.includes("text/html") &&
-        !contentType.includes("application/xhtml") &&
-        !contentType.includes("text/plain")
-      ) {
-        // Still try to parse; some servers mislabel HTML
       }
 
       const reader = response.body?.getReader();
@@ -111,9 +103,10 @@ export async function fetchPage(inputUrl: string): Promise<FetchPageResult> {
       }
 
       const html = new TextDecoder("utf-8", { fatal: false }).decode(merged);
+      const displayUrl = restoreLocalhostForDisplay(current);
 
       return {
-        finalUrl: current.href,
+        finalUrl: displayUrl.href,
         statusCode: response.status,
         html,
       };
@@ -122,10 +115,35 @@ export async function fetchPage(inputUrl: string): Promise<FetchPageResult> {
       if (err instanceof Error && err.name === "AbortError") {
         throw new FetchError("Request timed out", 504);
       }
-      const message = err instanceof Error ? err.message : "Failed to fetch URL";
-      throw new FetchError(message, 502);
+      throw new FetchError(formatFetchFailure(err, current.href), 502);
     } finally {
       clearTimeout(timer);
     }
   }
+}
+
+function formatFetchFailure(err: unknown, url: string): string {
+  const cause =
+    err instanceof Error && "cause" in err && err.cause instanceof Error
+      ? err.cause
+      : err instanceof Error
+        ? err
+        : null;
+  const code =
+    cause && "code" in cause && typeof cause.code === "string" ? cause.code : "";
+
+  if (code === "ECONNREFUSED") {
+    return (
+      `Connection refused for ${url}. ` +
+      `If you are inspecting a local Vite/dev server from Docker bridge networking, ` +
+      `bind it to all interfaces (e.g. vite --host) or use docker compose host networking.`
+    );
+  }
+
+  if (code === "ENOTFOUND" || code === "EAI_AGAIN") {
+    return `Could not resolve host for ${url}.`;
+  }
+
+  const message = cause?.message || (err instanceof Error ? err.message : "Failed to fetch URL");
+  return message;
 }

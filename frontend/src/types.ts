@@ -49,6 +49,7 @@ export type InspectErrorBody = {
 
 export type PlatformId =
   | "facebook"
+  | "messenger"
   | "x"
   | "linkedin"
   | "whatsapp"
@@ -59,6 +60,8 @@ export type PreviewData = {
   title: string;
   description: string;
   image: string | null;
+  imageWidth: number | null;
+  imageHeight: number | null;
   url: string;
   domain: string;
   siteName: string | null;

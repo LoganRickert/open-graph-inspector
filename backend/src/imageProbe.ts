@@ -1,4 +1,5 @@
 import { imageSize } from "image-size";
+import { rewriteLocalhostHref } from "./dockerHost.js";
 import type { ImageProbe } from "./types.js";
 
 const PROBE_TIMEOUT_MS = 8_000;
@@ -70,7 +71,8 @@ export async function probeImage(
   const timer = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
 
   try {
-    const response = await fetch(url, {
+    const fetchUrl = rewriteLocalhostHref(url);
+    const response = await fetch(fetchUrl, {
       method: "GET",
       redirect: "follow",
       signal: controller.signal,

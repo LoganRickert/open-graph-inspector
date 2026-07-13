@@ -1,6 +1,6 @@
 # Open Graph Inspector
 
-Open Graph Inspector is a free, open-source checker for Open Graph and Twitter Card tags. Use it to preview how a link will look on Facebook, X, LinkedIn, WhatsApp, and Discord, and to inspect the raw meta tags behind those previews.
+Open Graph Inspector is a free, open-source checker for Open Graph and Twitter Card tags. Use it to preview how a link will look on Facebook, Messenger, X, LinkedIn, WhatsApp, and Discord, and to inspect the raw meta tags behind those previews.
 
 Localhost and private network URLs are allowed on purpose, so you can test apps running on your machine.
 
@@ -48,7 +48,9 @@ The Vite dev server proxies `/api` to `http://localhost:8000`.
 docker compose up --build
 ```
 
-App and API are served from one container on http://localhost:3000
+App and API are served on http://localhost:3000
+
+Compose uses `network_mode: host` on Linux so `http://localhost:...` reaches apps on your machine directly (including Vite's default IPv6 localhost bind).
 
 ### Published image (GHCR)
 
@@ -60,18 +62,25 @@ The workflow also builds on pull requests (without pushing) and attaches build p
 
 ```bash
 docker pull ghcr.io/loganrickert/open-graph-inspector:latest
-docker run --rm -p 3000:3000 ghcr.io/loganrickert/open-graph-inspector:latest
+docker run --rm --network host ghcr.io/loganrickert/open-graph-inspector:latest
 ```
+
+On Docker Desktop (Mac/Windows), host networking is limited. Prefer bridge mode and bind your local app to `0.0.0.0`:
+
+```bash
+docker run --rm -p 3000:3000 \
+  -e REWRITE_LOCALHOST=true \
+  --add-host=host.docker.internal:host-gateway \
+  ghcr.io/loganrickert/open-graph-inspector:latest
+```
+
+Then run Vite with `vite --host` (or `server.host: true`) so it accepts connections from the container.
 
 ### Inspecting host apps from Docker
 
-The container includes `host.docker.internal`. To inspect a server on your host machine, use that hostname instead of `localhost`:
+`REWRITE_LOCALHOST` defaults to `true` for bridge networking: loopback hosts are rewritten to `host.docker.internal` for fetches. Compose sets `REWRITE_LOCALHOST=false` because host networking already makes `localhost` work.
 
-```text
-http://host.docker.internal:5173
-```
-
-When running the backend natively (not in Docker), plain `http://localhost:...` works.
+Set `REWRITE_LOCALHOST=false` in the local `pnpm` backend `dev` script as well.
 
 ## API
 

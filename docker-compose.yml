@@ -1,11 +1,11 @@
 services:
   app:
     build: .
-    ports:
-      - "3000:3000"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    # Host networking lets the container reach local apps on localhost
+    # (including IPv6-only listeners like Vite's default ::1 bind).
+    network_mode: host
     environment:
       HOST: "0.0.0.0"
       PORT: "3000"
       STATIC_DIR: "/app/frontend/dist"
+      REWRITE_LOCALHOST: "false"
